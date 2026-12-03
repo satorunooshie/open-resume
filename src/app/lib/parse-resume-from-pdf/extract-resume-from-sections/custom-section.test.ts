@@ -49,3 +49,11 @@ describe("custom PDF section parsing", () => {
     ]);
   });
 });
+
+it("preserves content before a dated bullet and multiple standalone links", () => {
+  const values = ["Intro", "• 2024", "https://example.org/a?q=1", "https://example.org/b"];
+  expect(parseCustomSection(values.map(value => makeLine(value, 60)))).toEqual([
+    "Intro", "- 2024", "[https://example.org/a?q=1](https://example.org/a?q=1)",
+    "[https://example.org/b](https://example.org/b)"
+  ]);
+});
