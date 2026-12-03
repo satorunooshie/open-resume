@@ -1,5 +1,6 @@
 import type { ResumeWorkExperience } from "lib/redux/types";
 import type {
+  Line,
   TextItem,
   FeatureSet,
   ResumeSectionToLines,
@@ -64,6 +65,26 @@ const joinCjkLines = (lines: string[]) => {
   return result;
 };
 
+// A link boundary can split a word into adjacent PDF text runs.
+const getWorkLineText = (line: Line) => {
+  let text = "";
+  for (let i = 0; i < line.length; i++) {
+    const item = line[i];
+    const previous = line[i - 1];
+    const gap = previous ? item.x - previous.x - previous.width : 0;
+    if (
+      previous &&
+      gap > item.height * 0.12 &&
+      !/\s$/.test(text) &&
+      !/^\s/.test(item.text)
+    ) {
+      text += " ";
+    }
+    text += item.text;
+  }
+  return text.trim();
+};
+
 const joinWrappedText = (previous: string, next: string) => {
   const left = previous.trimEnd();
   const right = next.trimStart();
@@ -78,14 +99,7 @@ const extractStructuredDescriptions = (
   lines: import("lib/parse-resume-from-pdf/types").Lines
 ) => {
   const bulletXPositions = lines
-    .filter((line) =>
-      BULLET_REGEX.test(
-        line
-          .map((item) => item.text)
-          .join(" ")
-          .trim()
-      )
-    )
+    .filter((line) => BULLET_REGEX.test(getWorkLineText(line)))
     .map((line) => line[0]?.x ?? 0);
   const firstBulletX = Math.min(...bulletXPositions);
   const descriptions: string[] = [];
@@ -105,10 +119,7 @@ const extractStructuredDescriptions = (
   };
 
   for (const line of lines) {
-    const rawText = line
-      .map((item) => item.text)
-      .join(" ")
-      .trim();
+    const rawText = getWorkLineText(line);
     if (!rawText) continue;
     const x = line[0]?.x ?? firstBulletX;
     const isBoldLine = line.some((item) =>
@@ -146,12 +157,7 @@ const extractCjkWorkExperience = (
 ) => {
   const workExperiences: ResumeWorkExperience[] = [];
   const workExperiencesScores: unknown[] = [];
-  const lineTexts = lines.map((line) =>
-    line
-      .map((item) => item.text)
-      .join(" ")
-      .trim()
-  );
+  const lineTexts = lines.map((line) => getWorkLineText(line));
   const jobTitleRegex =
     /engineer|developer|intern|contractor|manager|designer|lead|researcher|consultant|analyst|architect|director/i;
   const dateIndexes = lineTexts
@@ -219,21 +225,11 @@ const extractCjkWorkExperience = (
           : text
       );
     const bodyBulletXPositions = bodyLines
-      .filter((line) =>
-        BULLET_REGEX.test(
-          line
-            .map((item) => item.text)
-            .join(" ")
-            .trim()
-        )
-      )
+      .filter((line) => BULLET_REGEX.test(getWorkLineText(line)))
       .map((line) => line[0]?.x ?? 0);
     const firstBodyBulletX = Math.min(...bodyBulletXPositions);
     const firstDescriptionIndex = bodyLines.findIndex((line) => {
-      const text = line
-        .map((item) => item.text)
-        .join(" ")
-        .trim();
+      const text = getWorkLineText(line);
       const x = line[0]?.x ?? 0;
       const isBoldLine = line.some((item) =>
         item.fontName.toLowerCase().includes("bold")
