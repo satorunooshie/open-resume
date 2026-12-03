@@ -42,13 +42,12 @@ const hasAt = (item: TextItem) => item.text.includes("@");
 // Phone
 // Simple phone regex that matches (xxx)-xxx-xxxx where () and - are optional, - can also be space
 export const matchPhone = (item: TextItem) =>
-  item.text.match(/\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}/);
+  item.text.match(/\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}(?!\d)/);
 const matchInternationalPhone = (item: TextItem) => {
-  const candidates = item.text.match(/\+?[\d][\d\s().-]{7,}\d/g) ?? [];
-  return (candidates.find((candidate) => {
-    const digitCount = candidate.replace(/\D/g, "").length;
-    return digitCount >= 10 && digitCount <= 15;
-  }) ?? null) as RegExpMatchArray | null;
+  const match = item.text.match(/\+?\d[\d ().-]{7,}\d/);
+  if (!match) return null;
+  const digits = match[0].replace(/\D/g, "").length;
+  return digits >= 10 && digits <= 15 ? match : null;
 };
 const hasParenthesis = (item: TextItem) => /\([0-9]+\)/.test(item.text);
 

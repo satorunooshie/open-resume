@@ -1,5 +1,6 @@
 import {
   matchOnlyLetterSpaceOrPeriod,
+  extractProfile,
   matchEmail,
   matchPhone,
   matchUrl,
@@ -36,4 +37,9 @@ describe("extract-profile tests - ", () => {
     );
     expect(matchUrl(makeTextItem("hello@open-resume.org"))).toBeFalsy();
   });
+});
+
+it("preserves an international phone number in a contact line", () => {
+  const item = { ...makeTextItem("Contact: +81 90 1234 5678"), fontName: "Regular" };
+  expect(extractProfile({ profile: [[item]] }).profile.phone).toBe("+81 90 1234 5678");
 });
