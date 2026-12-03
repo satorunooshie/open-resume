@@ -13,6 +13,23 @@ import {
 } from "lib/parse-resume-from-pdf/extract-resume-from-sections/lib/common-features";
 import { getTextWithHighestFeatureScore } from "lib/parse-resume-from-pdf/extract-resume-from-sections/lib/feature-scoring-system";
 
+const joinProfileLines = (lines: string[]) => {
+  let result = "";
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (!result) {
+      result = line;
+      continue;
+    }
+    const previous = result[result.length - 1];
+    const first = line[0];
+    const hasCjk = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff]/;
+    result += hasCjk.test(previous) || hasCjk.test(first) ? line : ` ${line}`;
+  }
+  return result;
+};
+
 // Name
 export const matchOnlyLetterSpaceOrPeriod = (item: TextItem) =>
   item.text.match(/^[a-zA-Z\s\.]+$/);
@@ -182,7 +199,7 @@ export const extractProfile = (sections: ResumeSectionToLines) => {
   const cjkSummaryLines = profileLines
     .slice(1, contactLineIndex < 0 ? undefined : contactLineIndex)
     .filter((line) => !line.includes(name));
-  const cjkProfileSummary = cjkSummaryLines.join("").trim();
+  const cjkProfileSummary = joinProfileLines(cjkSummaryLines);
   const profileUrls = Array.from(
     new Set(
       profileLines

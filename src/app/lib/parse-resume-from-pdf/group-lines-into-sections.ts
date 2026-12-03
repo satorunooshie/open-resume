@@ -56,6 +56,7 @@ const SECTION_TITLE_SECONDARY_KEYWORDS = [
   "award",
   "honor",
   "project",
+  "conference",
 ];
 const SECTION_TITLE_KEYWORDS = [
   ...SECTION_TITLE_PRIMARY_KEYWORDS,
@@ -72,15 +73,22 @@ const isSectionTitle = (line: Line, lineNumber: number) => {
 
   const textItem = line[0];
 
-  // The main heuristic to determine a section title is to check if the text is double emphasized
-  // to be both bold and all uppercase, which is generally true for a well formatted resume
-  if (isBold(textItem) && hasLetterAndIsAllUpperCase(textItem)) {
+  // Uppercase company names and bullet lines with acronyms are common in resumes.
+  // Only treat an emphasized uppercase line as a heading when it also names a
+  // recognized resume section.
+  const text = textItem.text.trim();
+  if (
+    isBold(textItem) &&
+    hasLetterAndIsAllUpperCase(textItem) &&
+    SECTION_TITLE_KEYWORDS.some((keyword) =>
+      text.toLowerCase().includes(keyword)
+    )
+  ) {
     return true;
   }
 
   // The following is a fallback heuristic to detect section title if it includes a keyword match
   // (This heuristics is not well tested and may not work well)
-  const text = textItem.text.trim();
   const textHasAtMost2Words =
     text.split(" ").filter((s) => s !== "&").length <= 2;
   const startsWithCapitalLetter = /[A-Z]/.test(text.slice(0, 1));

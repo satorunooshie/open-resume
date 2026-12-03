@@ -67,58 +67,88 @@ const extractCjkWorkExperience = (
 ) => {
   const workExperiences: ResumeWorkExperience[] = [];
   const workExperiencesScores: unknown[] = [];
-  const subsections = divideSectionIntoSubsections(lines);
+  const lineTexts = lines.map((line) =>
+    line
+      .map((item) => item.text)
+      .join(" ")
+      .trim()
+  );
+  const jobTitleRegex =
+    /engineer|developer|intern|contractor|manager|designer|lead|researcher|consultant|analyst|architect|director/i;
+  const dateIndexes = lineTexts
+    .map((text, index) =>
+      DATE_TEXT_REGEX.test(text) && jobTitleRegex.test(text) ? index : -1
+    )
+    .filter((index) => index >= 0);
 
-  for (const subsectionLines of subsections) {
-    const lineTexts = subsectionLines.map((line) =>
-      line
-        .map((item) => item.text)
-        .join(" ")
-        .trim()
-    );
-    const dateIndex = lineTexts.findIndex((text) => DATE_TEXT_REGEX.test(text));
-    if (dateIndex < 0) continue;
+  const companyStarts = dateIndexes.map((dateIndex, entryIndex) => {
+    const previousDateIndex = dateIndexes[entryIndex - 1] ?? -1;
+    let urlIndex = -1;
+    for (let index = dateIndex - 1; index > previousDateIndex; index--) {
+      if (URL_REGEX.test(lineTexts[index])) {
+        urlIndex = index;
+        break;
+      }
+    }
+    return urlIndex >= 0 ? urlIndex - 1 : previousDateIndex + 1;
+  });
 
+  for (let entryIndex = 0; entryIndex < dateIndexes.length; entryIndex++) {
+    const dateIndex = dateIndexes[entryIndex];
+    const previousDateIndex = dateIndexes[entryIndex - 1] ?? -1;
+    const companyStart = companyStarts[entryIndex];
+    let urlIndex = -1;
+    for (let index = dateIndex - 1; index > previousDateIndex; index--) {
+      if (URL_REGEX.test(lineTexts[index])) {
+        urlIndex = index;
+        break;
+      }
+    }
     const date = lineTexts[dateIndex].match(DATE_TEXT_REGEX)?.[0] ?? "";
-    const beforeDate = lineTexts.slice(0, dateIndex).filter(Boolean);
-    const afterDate = lineTexts.slice(dateIndex + 1);
-    const company =
-      beforeDate.find(
-        (text) => !URL_REGEX.test(text) && !BULLET_REGEX.test(text)
-      ) ?? "";
+    const titleAndDate = lineTexts[dateIndex];
+    const jobTitle = titleAndDate
+      .replace(DATE_TEXT_REGEX, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const rawCompany = (lineTexts[companyStart] ?? "").trim();
+    const companyMatch = rawCompany.match(
+      /([A-Z][A-Za-z0-9&.,'’ -]*(?:Group|Inc\.?|Ltd\.?|LLC|Co\.?|Company))\s*$/
+    );
+    const company = companyMatch?.[1]?.trim() || rawCompany;
     const companyUrl =
-      beforeDate
-        .map((text) => text.match(URL_REGEX)?.[0] ?? "")
-        .find(Boolean) ?? "";
+      urlIndex >= 0 ? lineTexts[urlIndex].match(URL_REGEX)?.[0] ?? "" : "";
+    const companyDescriptionStart =
+      urlIndex >= 0 ? urlIndex + 1 : companyStart + 1;
     const companyDescription = joinCjkLines(
-      beforeDate.filter((text) => text !== company && !URL_REGEX.test(text))
+      lineTexts.slice(companyDescriptionStart, dateIndex)
     );
-    const jobTitleIndex = afterDate.findIndex((text) =>
-      /engineer|developer|intern|contractor|manager|designer|lead|researcher/i.test(
-        text
-      )
+    const nextCompanyStart = companyStarts[entryIndex + 1] ?? lines.length;
+    const nextCompanyRaw = lineTexts[nextCompanyStart] ?? "";
+    const nextCompanyMatch = nextCompanyRaw.match(
+      /([A-Z][A-Za-z0-9&.,'’ -]*(?:Group|Inc\.?|Ltd\.?|LLC|Co\.?|Company))\s*$/
     );
-    const jobTitle = jobTitleIndex >= 0 ? afterDate[jobTitleIndex] : "";
-    const roleLines =
-      jobTitleIndex >= 0 ? afterDate.slice(jobTitleIndex + 1) : afterDate;
-    const firstBulletIndex = roleLines.findIndex((text) =>
+    const nextCompanyIsAttachedToBody =
+      nextCompanyRaw.length > 40 && Boolean(nextCompanyMatch);
+    const bodyEnd = nextCompanyStart + (nextCompanyIsAttachedToBody ? 1 : 0);
+    const bodyLines = lines.slice(dateIndex + 1, bodyEnd);
+    const bodyTexts = lineTexts
+      .slice(dateIndex + 1, bodyEnd)
+      .map((text, index) =>
+        nextCompanyIsAttachedToBody &&
+        dateIndex + 1 + index === nextCompanyStart
+          ? text.replace(nextCompanyMatch?.[1] ?? "", "").trim()
+          : text
+      );
+    const firstBulletIndex = bodyTexts.findIndex((text) =>
       BULLET_REGEX.test(text)
     );
     const summary = joinCjkLines(
-      firstBulletIndex < 0 ? roleLines : roleLines.slice(0, firstBulletIndex)
+      firstBulletIndex < 0 ? bodyTexts : bodyTexts.slice(0, firstBulletIndex)
     );
-    const descriptionLines =
-      firstBulletIndex < 0 ? [] : roleLines.slice(firstBulletIndex);
-    const descriptions = descriptionLines.length
-      ? getBulletPointsFromLines(
-          subsectionLines.slice(
-            dateIndex +
-              1 +
-              (jobTitleIndex >= 0 ? jobTitleIndex + 1 : 0) +
-              firstBulletIndex
-          )
-        )
-      : [];
+    const descriptions =
+      firstBulletIndex < 0
+        ? []
+        : getBulletPointsFromLines(bodyLines.slice(firstBulletIndex));
 
     workExperiences.push({
       company,

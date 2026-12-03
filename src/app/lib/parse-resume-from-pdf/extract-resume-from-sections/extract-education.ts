@@ -67,6 +67,43 @@ export const extractEducation = (sections: ResumeSectionToLines) => {
   const educations: ResumeEducation[] = [];
   const educationsScores = [];
   const lines = getSectionLinesByKeywords(sections, ["education"]);
+  if (
+    lines
+      .flat()
+      .some((item) =>
+        /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(item.text)
+      )
+  ) {
+    const textItems = lines.flat();
+    const [school, schoolScores] = getTextWithHighestFeatureScore(
+      textItems,
+      SCHOOL_FEATURE_SETS
+    );
+    const [degree, degreeScores] = getTextWithHighestFeatureScore(
+      textItems,
+      DEGREE_FEATURE_SETS
+    );
+    const [gpa, gpaScores] = getTextWithHighestFeatureScore(
+      textItems,
+      GPA_FEATURE_SETS
+    );
+    const [date, dateScores] = getTextWithHighestFeatureScore(
+      textItems,
+      DATE_FEATURE_SETS
+    );
+    const descriptionsLineIdx = getDescriptionsLineIdx(lines) ?? lines.length;
+    const descriptions = getBulletPointsFromLines(
+      lines.slice(descriptionsLineIdx)
+    );
+    educations.push({ school, degree, gpa, date, descriptions });
+    educationsScores.push({
+      schoolScores,
+      degreeScores,
+      gpaScores,
+      dateScores,
+    });
+    return { educations, educationsScores };
+  }
   const subsections = divideSectionIntoSubsections(lines);
   for (const subsectionLines of subsections) {
     const textItems = subsectionLines.flat();

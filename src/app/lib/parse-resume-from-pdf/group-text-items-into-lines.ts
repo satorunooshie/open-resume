@@ -65,6 +65,7 @@ const shouldAddSpaceBetweenText = (leftText: string, rightText: string) => {
     [":", ",", "|", ".", ...BULLET_POINTS].includes(leftTextEnd) &&
       rightTextStart !== " ",
     leftTextEnd !== " " && ["|", ...BULLET_POINTS].includes(rightTextStart),
+    /[A-Za-z0-9]$/.test(leftText) && /^[A-Za-z0-9]/.test(rightText),
   ];
 
   return conditions.some((condition) => condition);
