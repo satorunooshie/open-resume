@@ -33,6 +33,15 @@ export const readPdf = async (fileUrl: string): Promise<TextItems> => {
     // Wait for font data to be loaded
     await page.getOperatorList();
     const commonObjs = page.commonObjs;
+    const linkAnnotations = (await page.getAnnotations())
+      .filter((annotation) => annotation.subtype === "Link" && annotation.url)
+      .map((annotation) => ({
+        url: annotation.url!,
+        rect: annotation.rect,
+        area:
+          Math.abs(annotation.rect[2] - annotation.rect[0]) *
+          Math.abs(annotation.rect[3] - annotation.rect[1]),
+      }));
 
     // Convert Pdfjs TextItem type to new TextItem type
     const pageTextItems = textContent.items.map((item) => {
@@ -55,6 +64,15 @@ export const readPdf = async (fileUrl: string): Promise<TextItems> => {
       // Reference: https://github.com/mozilla/pdf.js/pull/15659
       const fontObj = commonObjs.get(pdfFontName);
       const fontName = fontObj.name;
+      const linkUrl = linkAnnotations
+        .filter(({ rect }) => {
+          const overlapX =
+            Math.min(x + otherProps.width, rect[2]) - Math.max(x, rect[0]);
+          const overlapY =
+            Math.min(y + otherProps.height, rect[3]) - Math.max(y, rect[1]);
+          return overlapX > 0 && overlapY > 0;
+        })
+        .sort((left, right) => left.area - right.area)[0]?.url;
 
       // pdfjs reads a "-" as "-­‐" in the resume example. This is to revert it.
       // Note "-­‐" is "-&#x00AD;‐" with a soft hyphen in between. It is not the same as "--"
@@ -66,6 +84,7 @@ export const readPdf = async (fileUrl: string): Promise<TextItems> => {
         text: newText,
         x,
         y,
+        ...(linkUrl ? { linkUrl } : {}),
       };
       return newItem;
     });

@@ -8,6 +8,7 @@ export interface TextItem {
   height: number;
   fontName: string;
   hasEOL: boolean;
+  linkUrl?: string;
 }
 export type TextItems = TextItem[];
 

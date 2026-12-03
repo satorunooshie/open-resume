@@ -41,7 +41,10 @@ export const groupTextItemsIntoLines = (textItems: TextItems): Lines => {
       const leftItem = line[i - 1];
       const leftItemXEnd = leftItem.x + leftItem.width;
       const distance = currentItem.x - leftItemXEnd;
-      if (distance <= typicalCharWidth) {
+      if (
+        distance <= typicalCharWidth &&
+        leftItem.linkUrl === currentItem.linkUrl
+      ) {
         if (shouldAddSpaceBetweenText(leftItem.text, currentItem.text)) {
           leftItem.text += " ";
         }
