@@ -25,3 +25,6 @@
 
 @font-face { font-family: "BIZUDPGothic"; src: url("/fonts/BIZUDPGothic-Regular.ttf"); }
 @font-face { font-family: "BIZUDPGothic"; src: url("/fonts/BIZUDPGothic-Bold.ttf"); font-weight: bold; }
+
+@font-face { font-family: "BIZUDPMincho"; src: url("/fonts/BIZUDPMincho-Regular.ttf"); }
+@font-face { font-family: "BIZUDPMincho"; src: url("/fonts/BIZUDPMincho-Bold.ttf"); font-weight: bold; }
