@@ -1,3 +1,4 @@
+import type { ShowForm } from "lib/redux/settingsSlice";
 import { readPdf } from "lib/parse-resume-from-pdf/read-pdf";
 import { groupTextItemsIntoLines } from "lib/parse-resume-from-pdf/group-text-items-into-lines";
 import { groupLinesIntoSections } from "lib/parse-resume-from-pdf/group-lines-into-sections";
@@ -26,7 +27,23 @@ export const parseResumeFromPdf = async (fileUrl: string) => {
     (sectionName) => !isHandledResumeSection(sectionName)
   );
 
+  const formsOrder: ShowForm[] = [];
+  for (const heading of Object.keys(sections)) {
+    const form = customSectionNames.includes(heading)
+      ? "custom"
+      : /work|experience|employment|history|job/i.test(heading)
+      ? "workExperiences"
+      : /education/i.test(heading)
+      ? "educations"
+      : /project/i.test(heading)
+      ? "projects"
+      : /skill/i.test(heading)
+      ? "skills"
+      : undefined;
+    if (form && !formsOrder.includes(form)) formsOrder.push(form);
+  }
   return {
+    formsOrder,
     resume,
     sectionHeadings:
       customSectionNames.length === 1 ? { custom: customSectionNames[0] } : {},

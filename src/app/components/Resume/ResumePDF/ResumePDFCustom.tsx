@@ -1,3 +1,5 @@
+import { ResumePDFProject } from "./ResumePDFProject";
+import { parseDescriptionMarkdownSegments } from "lib/description-markdown";
 import { View } from "@react-pdf/renderer";
 import {
   ResumePDFSection,
@@ -21,6 +23,37 @@ export const ResumePDFCustom = ({
 }) => {
   const { descriptions } = custom;
 
+  // Imported dated entries use the same title, date and URL layout as projects.
+  const header = descriptions[0]?.match(/^### (.+) · (.+)$/);
+  const url = descriptions[1]?.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+  if (
+    header &&
+    url &&
+    !descriptions.slice(2).some((line) => line.startsWith("### "))
+  ) {
+    const title = parseDescriptionMarkdownSegments(header[1])
+      .map((segment) => segment.text)
+      .join("");
+    const body = descriptions.slice(2);
+    const summary =
+      body[0] && !/^\s*[-*•]\s/.test(body[0]) ? body.shift()! : "";
+    return (
+      <ResumePDFProject
+        heading={heading}
+        themeColor={themeColor}
+        isPDF={isPDF}
+        projects={[
+          {
+            project: title,
+            projectUrl: url[2],
+            date: header[2],
+            summary,
+            descriptions: body,
+          },
+        ]}
+      />
+    );
+  }
   return (
     <ResumePDFSection themeColor={themeColor} heading={heading}>
       <View style={{ ...styles.flexCol }}>

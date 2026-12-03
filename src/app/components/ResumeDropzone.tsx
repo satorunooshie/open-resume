@@ -72,14 +72,23 @@ export const ResumeDropzone = ({
   };
 
   const onImportClick = async () => {
-    const { resume, sectionHeadings, showCustomDescriptionsAsText } =
-      await parseResumeFromPdf(file.fileUrl);
+    const {
+      resume,
+      formsOrder,
+      sectionHeadings,
+      showCustomDescriptionsAsText,
+    } = await parseResumeFromPdf(file.fileUrl);
     const settings = deepClone(initialSettings);
+    settings.formsOrder = [
+      ...formsOrder,
+      ...settings.formsOrder.filter((form) => !formsOrder.includes(form)),
+    ];
     settings.formToHeading = {
       ...settings.formToHeading,
       ...sectionHeadings,
     };
     if (showCustomDescriptionsAsText) {
+      settings.formToShow.custom = true;
       settings.showBulletPoints.custom = false;
     }
 
