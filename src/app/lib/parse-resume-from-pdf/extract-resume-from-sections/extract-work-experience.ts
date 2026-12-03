@@ -41,6 +41,8 @@ const DATE_TEXT_REGEX =
 const URL_REGEX =
   /(?:https?:\/\/)?(?:www\.)?[\w.-]+\.[a-z]{2,}(?:\/[\w./-]*)?/i;
 const BULLET_REGEX = /^[\s•∙⋅⦁●⬤⚬○]+/;
+const BULLET_CHARACTER_REGEX = /[•∙⋅⦁●⬤⚬○]/g;
+const CJK_REGEX = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff]/;
 
 const joinCjkLines = (lines: string[]) => {
   let result = "";
@@ -60,6 +62,83 @@ const joinCjkLines = (lines: string[]) => {
         : ` ${line}`;
   }
   return result;
+};
+
+const joinWrappedText = (previous: string, next: string) => {
+  const left = previous.trimEnd();
+  const right = next.trimStart();
+  if (!left) return right;
+  if (!right) return left;
+  return /[A-Za-z0-9]$/.test(left) && /^[A-Za-z0-9]/.test(right)
+    ? `${left} ${right}`
+    : `${left}${right}`;
+};
+
+const extractStructuredDescriptions = (
+  lines: import("lib/parse-resume-from-pdf/types").Lines
+) => {
+  const bulletXPositions = lines
+    .filter((line) =>
+      BULLET_REGEX.test(
+        line
+          .map((item) => item.text)
+          .join(" ")
+          .trim()
+      )
+    )
+    .map((line) => line[0]?.x ?? 0);
+  const firstBulletX = Math.min(...bulletXPositions);
+  const descriptions: string[] = [];
+
+  const appendContinuation = (text: string) => {
+    const lastIndex = descriptions.length - 1;
+    if (lastIndex >= 0) {
+      descriptions[lastIndex] = joinWrappedText(descriptions[lastIndex], text);
+    }
+  };
+
+  const appendBullet = (text: string, x: number) => {
+    const level = Number.isFinite(firstBulletX)
+      ? Math.max(0, Math.round((x - firstBulletX) / 12))
+      : 0;
+    descriptions.push(`${"    ".repeat(level)}- ${text.trim()}`);
+  };
+
+  for (const line of lines) {
+    const rawText = line
+      .map((item) => item.text)
+      .join(" ")
+      .trim();
+    if (!rawText) continue;
+    const x = line[0]?.x ?? firstBulletX;
+    const isBoldLine = line.some((item) =>
+      item.fontName.toLowerCase().includes("bold")
+    );
+    const firstMarkerIndex = rawText.search(BULLET_CHARACTER_REGEX);
+    const startsWithBullet =
+      firstMarkerIndex === 0 || BULLET_REGEX.test(rawText);
+
+    if (firstMarkerIndex >= 0) {
+      const prefix = startsWithBullet
+        ? ""
+        : rawText.slice(0, firstMarkerIndex).trim();
+      if (prefix) appendContinuation(prefix);
+      const bulletText = rawText
+        .slice(firstMarkerIndex)
+        .split(BULLET_CHARACTER_REGEX);
+      for (const item of bulletText) {
+        if (item.trim()) appendBullet(item, x);
+      }
+      continue;
+    }
+
+    if (isBoldLine && x <= firstBulletX) {
+      descriptions.push(`### ${rawText}`);
+    } else {
+      appendContinuation(rawText);
+    }
+  }
+  return descriptions;
 };
 
 const extractCjkWorkExperience = (
@@ -139,16 +218,39 @@ const extractCjkWorkExperience = (
           ? text.replace(nextCompanyMatch?.[1] ?? "", "").trim()
           : text
       );
-    const firstBulletIndex = bodyTexts.findIndex((text) =>
-      BULLET_REGEX.test(text)
-    );
+    const bodyBulletXPositions = bodyLines
+      .filter((line) =>
+        BULLET_REGEX.test(
+          line
+            .map((item) => item.text)
+            .join(" ")
+            .trim()
+        )
+      )
+      .map((line) => line[0]?.x ?? 0);
+    const firstBodyBulletX = Math.min(...bodyBulletXPositions);
+    const firstDescriptionIndex = bodyLines.findIndex((line) => {
+      const text = line
+        .map((item) => item.text)
+        .join(" ")
+        .trim();
+      const x = line[0]?.x ?? 0;
+      const isBoldLine = line.some((item) =>
+        item.fontName.toLowerCase().includes("bold")
+      );
+      return (
+        BULLET_REGEX.test(text) || (isBoldLine && x < firstBodyBulletX - 2)
+      );
+    });
     const summary = joinCjkLines(
-      firstBulletIndex < 0 ? bodyTexts : bodyTexts.slice(0, firstBulletIndex)
+      firstDescriptionIndex < 0
+        ? bodyTexts
+        : bodyTexts.slice(0, firstDescriptionIndex)
     );
     const descriptions =
-      firstBulletIndex < 0
+      firstDescriptionIndex < 0
         ? []
-        : getBulletPointsFromLines(bodyLines.slice(firstBulletIndex));
+        : extractStructuredDescriptions(bodyLines.slice(firstDescriptionIndex));
 
     workExperiences.push({
       company,
