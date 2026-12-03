@@ -1,24 +1,20 @@
-# OpenResume
+# OpenResume — Japanese PDF support and editable exports
 
-OpenResume is a powerful open-source resume builder and resume parser.
+This fork of [OpenResume](https://github.com/xitanggg/open-resume) adds Japanese PDF typography, richer resume entries, and tools for editing a resume again after export. Both versions build and parse resumes locally in the browser. The [upstream demo](https://open-resume.com) runs the original project. To try this fork, follow [Local Development](#-local-development) below.
 
-The goal of OpenResume is to provide everyone with free access to a modern professional resume design and enable anyone to apply for jobs with confidence.
+## Differences from upstream
 
-Official site: [https://open-resume.com](https://open-resume.com)
+The comparison uses the [upstream revision this fork started from](https://github.com/xitanggg/open-resume/tree/4f8255a2c763479837f69f1dccf2a3338730cd79).
 
-## Differences From Upstream
+| When you want to… | Upstream at the fork point | This fork |
+|---|---|---|
+| Write a resume in Japanese | Offers a CJK font for Chinese browser locales. | Detects Japanese/CJK content in the resume and selects a compatible PDF font automatically. Japanese line wrapping accounts for punctuation such as `。` and `、`. |
+| Describe a role or project | Provides one profile website, with titles, dates, and description lists for entries. | Supports multiple profile links, company and project URLs, company descriptions, and role and project summaries. Descriptions support headings, nested bullets, and links. |
+| Import an existing PDF | Extracts common fields from English, single-column resumes. | Also recognizes Japanese profile text, international phone numbers, and richer work entries in supported layouts. Recognized custom sections can retain their headings, nested bullets, and embedded links. The editor uses the detected section order. |
+| Review and share a resume | Provides a live preview and PDF download. | Adjusts page margins, heading placement, and scrolling for multi-page Letter and A4 resumes. |
+| Resume editing after export | Supports browser-local saves and importing text from a PDF. | **Export data** saves the resume and its settings as JSON. **Import data** restores both. Use JSON for an editable backup and PDF for sharing. |
 
-This fork is based on the original [xitanggg/open-resume](https://github.com/xitanggg/open-resume) project and keeps the same core resume builder/parser flow. It adds a set of changes focused on Japanese/CJK resumes, richer resume sections, and reliable re-editing after export.
-
-| **Area** | **What This Fork Adds** |
-|---|---|
-| **Japanese/CJK PDF Support** | Automatically uses a CJK-capable PDF font when resume content contains Japanese/CJK text, improves Japanese line wrapping, keeps Japanese punctuation such as `。` and `、` away from awkward line starts, and avoids visible hyphens at PDF wrap points. |
-| **Richer Profile Links** | Supports multiple profile links instead of a single website field, so GitHub, blog, portfolio, LinkedIn, and other links can be managed separately. |
-| **Work Experience Details** | Adds company URL, company description, and role summary fields, with PDF layout updates so company context, job title, dates, and links are easier to scan. |
-| **Project Details** | Adds project URL and summary fields, and renders projects with the same richer structure used by work experience. |
-| **Description Markdown** | Supports fixed markdown-style descriptions for headings, nested bullet lists, and links. This covers common resume text such as section blocks, sub-bullets, and reference links without turning the editor into a general markdown editor. |
-| **PDF Layout & Preview** | Improves page margins, header/footer spacing, section heading page breaks, profile/contact alignment, link layout, and multi-page preview scrolling for both Letter and A4 documents. |
-| **Editable Data Export** | Adds JSON data export/import alongside PDF download. The JSON file stores both resume data and settings, so exported resumes can be imported later and edited without relying on lossy PDF parsing. |
+PDF import infers structure from text positions, font styles, and link annotations. Results depend on the source layout. Review imported fields before exporting.
 
 ## ⚒️ Resume Builder
 
@@ -70,7 +66,7 @@ OpenResume is created with the NextJS web framework and follows its project stru
 
 ### Method 1: npm
 
-1. Download the repo `git clone https://github.com/xitanggg/open-resume.git`
+1. Download the repo `git clone https://github.com/satorunooshie/open-resume.git`
 2. Change the directory `cd open-resume`
 3. Install the dependency `npm install`
 4. Start a development server `npm run dev`
@@ -78,7 +74,7 @@ OpenResume is created with the NextJS web framework and follows its project stru
 
 ### Method 2: Docker
 
-1. Download the repo `git clone https://github.com/xitanggg/open-resume.git`
+1. Download the repo `git clone https://github.com/satorunooshie/open-resume.git`
 2. Change the directory `cd open-resume`
 3. Build the container `docker build -t open-resume .`
 4. Start the container `docker run -p 3000:3000 open-resume`
