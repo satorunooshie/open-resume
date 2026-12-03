@@ -28,6 +28,42 @@ export const extractResumeFromSections = (
   const { workExperiences } = extractWorkExperience(sections);
   const { projects } = extractProject(sections);
   const { skills } = extractSkills(sections);
+  const handledSectionKeywords = [
+    "experience",
+    "employment",
+    "history",
+    "job",
+    "education",
+    "project",
+    "skill",
+    "summary",
+    "objective",
+    "course",
+    "profile",
+  ];
+  const additionalSections = Object.entries(sections)
+    .filter(
+      ([sectionName]) =>
+        !handledSectionKeywords.some((keyword) =>
+          sectionName.toLowerCase().includes(keyword)
+        )
+    )
+    .flatMap(([sectionName, lines]) => {
+      const content = lines
+        .map((line) =>
+          line
+            .map((item) => item.text)
+            .join(" ")
+            .trim()
+        )
+        .filter(Boolean)
+        .join(
+          /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(sectionName)
+            ? ""
+            : " "
+        );
+      return content ? [`${sectionName}: ${content}`] : [];
+    });
 
   return {
     profile,
@@ -36,7 +72,7 @@ export const extractResumeFromSections = (
     projects,
     skills,
     custom: {
-      descriptions: [],
+      descriptions: additionalSections,
     },
   };
 };

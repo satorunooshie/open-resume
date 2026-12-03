@@ -34,6 +34,106 @@ const JOB_TITLE_FEATURE_SET: FeatureSet[] = [
   [hasMoreThan5Words, -2],
 ];
 
+const hasCJK = (text: string) =>
+  /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(text);
+const DATE_TEXT_REGEX =
+  /(?:19|20)\d{2}(?:[./-]\d{1,2})?(?:\s*(?:~|〜|–|—|to|-)\s*(?:(?:19|20)\d{2}(?:[./-]\d{1,2})?|present|現在))?/i;
+const URL_REGEX =
+  /(?:https?:\/\/)?(?:www\.)?[\w.-]+\.[a-z]{2,}(?:\/[\w./-]*)?/i;
+const BULLET_REGEX = /^[\s•∙⋅⦁●⬤⚬○]+/;
+
+const joinCjkLines = (lines: string[]) => {
+  let result = "";
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (!result) {
+      result = line;
+      continue;
+    }
+    const previous = result[result.length - 1];
+    const first = line[0];
+    result +=
+      /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(previous) ||
+      /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(first)
+        ? line
+        : ` ${line}`;
+  }
+  return result;
+};
+
+const extractCjkWorkExperience = (
+  lines: import("lib/parse-resume-from-pdf/types").Lines
+) => {
+  const workExperiences: ResumeWorkExperience[] = [];
+  const workExperiencesScores: unknown[] = [];
+  const subsections = divideSectionIntoSubsections(lines);
+
+  for (const subsectionLines of subsections) {
+    const lineTexts = subsectionLines.map((line) =>
+      line
+        .map((item) => item.text)
+        .join(" ")
+        .trim()
+    );
+    const dateIndex = lineTexts.findIndex((text) => DATE_TEXT_REGEX.test(text));
+    if (dateIndex < 0) continue;
+
+    const date = lineTexts[dateIndex].match(DATE_TEXT_REGEX)?.[0] ?? "";
+    const beforeDate = lineTexts.slice(0, dateIndex).filter(Boolean);
+    const afterDate = lineTexts.slice(dateIndex + 1);
+    const company =
+      beforeDate.find(
+        (text) => !URL_REGEX.test(text) && !BULLET_REGEX.test(text)
+      ) ?? "";
+    const companyUrl =
+      beforeDate
+        .map((text) => text.match(URL_REGEX)?.[0] ?? "")
+        .find(Boolean) ?? "";
+    const companyDescription = joinCjkLines(
+      beforeDate.filter((text) => text !== company && !URL_REGEX.test(text))
+    );
+    const jobTitleIndex = afterDate.findIndex((text) =>
+      /engineer|developer|intern|contractor|manager|designer|lead|researcher/i.test(
+        text
+      )
+    );
+    const jobTitle = jobTitleIndex >= 0 ? afterDate[jobTitleIndex] : "";
+    const roleLines =
+      jobTitleIndex >= 0 ? afterDate.slice(jobTitleIndex + 1) : afterDate;
+    const firstBulletIndex = roleLines.findIndex((text) =>
+      BULLET_REGEX.test(text)
+    );
+    const summary = joinCjkLines(
+      firstBulletIndex < 0 ? roleLines : roleLines.slice(0, firstBulletIndex)
+    );
+    const descriptionLines =
+      firstBulletIndex < 0 ? [] : roleLines.slice(firstBulletIndex);
+    const descriptions = descriptionLines.length
+      ? getBulletPointsFromLines(
+          subsectionLines.slice(
+            dateIndex +
+              1 +
+              (jobTitleIndex >= 0 ? jobTitleIndex + 1 : 0) +
+              firstBulletIndex
+          )
+        )
+      : [];
+
+    workExperiences.push({
+      company,
+      companyUrl,
+      companyDescription,
+      jobTitle,
+      date,
+      summary,
+      descriptions,
+    });
+    workExperiencesScores.push({});
+  }
+  return { workExperiences, workExperiencesScores };
+};
+
 export const extractWorkExperience = (sections: ResumeSectionToLines) => {
   const workExperiences: ResumeWorkExperience[] = [];
   const workExperiencesScores = [];
@@ -41,6 +141,9 @@ export const extractWorkExperience = (sections: ResumeSectionToLines) => {
     sections,
     WORK_EXPERIENCE_KEYWORDS_LOWERCASE
   );
+  if (lines.flat().some((item) => hasCJK(item.text))) {
+    return extractCjkWorkExperience(lines);
+  }
   const subsections = divideSectionIntoSubsections(lines);
 
   for (const subsectionLines of subsections) {

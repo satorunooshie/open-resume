@@ -6,7 +6,8 @@ import { extractResumeFromSections } from "lib/parse-resume-from-pdf/extract-res
 /**
  * Resume parser util that parses a resume from a resume pdf file
  *
- * Note: The parser algorithm only works for single column resume in English language
+ * The parser works best on single-column resumes. It supports English resumes and
+ * Japanese/CJK text in profile, work experience, and education sections.
  */
 export const parseResumeFromPdf = async (fileUrl: string) => {
   // Step 1. Read a pdf resume file into text items to prepare for processing

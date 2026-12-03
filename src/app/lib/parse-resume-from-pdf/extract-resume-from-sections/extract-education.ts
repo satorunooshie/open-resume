@@ -28,7 +28,8 @@ import {
 // prettier-ignore
 const SCHOOLS = ['College', 'University', 'Institute', 'School', 'Academy', 'BASIS', 'Magnet']
 const hasSchool = (item: TextItem) =>
-  SCHOOLS.some((school) => item.text.includes(school));
+  SCHOOLS.some((school) => item.text.includes(school)) ||
+  /大学|大学院|専門学校|高校/.test(item.text);
 // prettier-ignore
 const DEGREES = ["Associate", "Bachelor", "Master", "PhD", "Ph."];
 const hasDegree = (item: TextItem) =>

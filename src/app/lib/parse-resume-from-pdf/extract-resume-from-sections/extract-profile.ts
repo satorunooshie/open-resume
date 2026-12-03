@@ -26,12 +26,21 @@ const hasAt = (item: TextItem) => item.text.includes("@");
 // Simple phone regex that matches (xxx)-xxx-xxxx where () and - are optional, - can also be space
 export const matchPhone = (item: TextItem) =>
   item.text.match(/\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}/);
+const matchInternationalPhone = (item: TextItem) => {
+  const candidates = item.text.match(/\+?[\d][\d\s().-]{7,}\d/g) ?? [];
+  return (candidates.find((candidate) => {
+    const digitCount = candidate.replace(/\D/g, "").length;
+    return digitCount >= 10 && digitCount <= 15;
+  }) ?? null) as RegExpMatchArray | null;
+};
 const hasParenthesis = (item: TextItem) => /\([0-9]+\)/.test(item.text);
 
 // Location
 // Simple location regex that matches "<City>, <ST>"
 export const matchCityAndState = (item: TextItem) =>
   item.text.match(/[A-Z][a-zA-Z\s]+, [A-Z]{2}/);
+const matchCityAndCountry = (item: TextItem) =>
+  item.text.match(/[A-Z][A-Za-z\s-]+,\s*[A-Z][A-Za-z\s-]+/);
 
 // Url
 // Simple url regex that matches "xxx.xxx/xxx" (xxx = anything not space)
@@ -89,12 +98,14 @@ const EMAIL_FEATURE_SETS: FeatureSet[] = [
 // Phone -> match phone regex (xxx)-xxx-xxxx
 const PHONE_FEATURE_SETS: FeatureSet[] = [
   [matchPhone, 4, true],
+  [matchInternationalPhone, 4, true],
   [hasLetter, -4], // Name, Email, Location, Url, Summary
 ];
 
 // Location -> match location regex <City>, <ST>
 const LOCATION_FEATURE_SETS: FeatureSet[] = [
   [matchCityAndState, 4, true],
+  [matchCityAndCountry, 3, true],
   [isBold, -1], // Name
   [hasAt, -4], // Email
   [hasParenthesis, -3], // Phone
@@ -153,8 +164,40 @@ export const extractProfile = (sections: ResumeSectionToLines) => {
     true
   );
 
-  const summaryLines = getSectionLinesByKeywords(sections, ["summary"]);
-  const summarySection = summaryLines
+  // Japanese resumes commonly use a full-width paragraph with no spaces, so
+  // the English word-count heuristic cannot identify the profile summary.
+  const profileLines = lines
+    .map((line) =>
+      line
+        .map((item) => item.text)
+        .join(" ")
+        .trim()
+    )
+    .filter(Boolean);
+  const contactLineIndex = profileLines.findIndex((line) =>
+    /\S+@\S+\.\S+|\+?[\d(][\d\s().-]{7,}\d|(?:https?:\/\/)?(?:www\.)?[\w.-]+\.[a-z]{2,}/i.test(
+      line
+    )
+  );
+  const cjkSummaryLines = profileLines
+    .slice(1, contactLineIndex < 0 ? undefined : contactLineIndex)
+    .filter((line) => !line.includes(name));
+  const cjkProfileSummary = cjkSummaryLines.join("").trim();
+  const profileUrls = Array.from(
+    new Set(
+      profileLines
+        .filter((line) => !line.includes("@"))
+        .flatMap(
+          (line) =>
+            line.match(
+              /(?:https?:\/\/)?(?:www\.)?[\w.-]+\.[a-z]{2,}(?:\/[\w./-]*)?/gi
+            ) ?? []
+        )
+    )
+  );
+
+  const summarySectionLines = getSectionLinesByKeywords(sections, ["summary"]);
+  const summarySection = summarySectionLines
     .flat()
     .map((textItem) => textItem.text)
     .join(" ");
@@ -170,10 +213,11 @@ export const extractProfile = (sections: ResumeSectionToLines) => {
       email,
       phone,
       location,
-      url,
-      urls: url ? [url] : [],
+      url: profileUrls[0] || url,
+      urls: profileUrls.length ? profileUrls : url ? [url] : [],
       // Dedicated section takes higher precedence over profile summary
-      summary: summarySection || objectiveSection || summary,
+      summary:
+        summarySection || objectiveSection || cjkProfileSummary || summary,
     },
     // For debugging
     profileScores: {
