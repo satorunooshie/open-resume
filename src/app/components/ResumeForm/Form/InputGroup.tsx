@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useId } from "react";
 import { PlusSmallIcon } from "@heroicons/react/24/outline";
 import { useAutosizeTextareaHeight } from "lib/hooks/useAutosizeTextareaHeight";
@@ -103,13 +104,24 @@ export const BulletListTextarea = <T extends string>({
   const textareaRef = useAutosizeTextareaHeight({ value: textareaValue });
 
   const handleAddHeadingClick = () => {
-    const headingLine = "### Heading";
-    const lastLine = bulletListStrings[bulletListStrings.length - 1];
-    const nextLines =
-      bulletListStrings.length > 0 && !lastLine?.trim()
-        ? [...bulletListStrings.slice(0, -1), headingLine]
-        : [...bulletListStrings, headingLine];
-    onChange(name, nextLines);
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const before = textarea.value.slice(0, textarea.selectionStart);
+    const after = textarea.value.slice(textarea.selectionEnd);
+    const label =
+      textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) ||
+      "Heading";
+    const prefix = before && !before.endsWith("\n") ? before + "\n" : before;
+    const suffix = after && !after.startsWith("\n") ? "\n" + after : after;
+    const headingStart = prefix.length + 4;
+    flushSync(() => {
+      onChange(
+        name,
+        getBulletListStringsFromTextareaValue(prefix + "### " + label + suffix)
+      );
+    });
+    textarea.focus();
+    textarea.setSelectionRange(headingStart, headingStart + label.length);
   };
 
   return (
