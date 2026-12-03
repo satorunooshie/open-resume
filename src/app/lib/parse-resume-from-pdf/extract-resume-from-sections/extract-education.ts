@@ -63,6 +63,20 @@ const GPA_FEATURE_SETS: FeatureSet[] = [
   [hasLetter, -4],
 ];
 
+// The PDF renderer appends the GPA to the degree. Older imports may have
+// accumulated several copies of that suffix over successive exports.
+const splitDegreeAndGpa = (degree: string, gpa: string) => {
+  const suffix = /\s+[-–—]\s+(\d+(?:\.\d+)?)\s+GPA$/i;
+  let match = degree.trimEnd().match(suffix);
+  if (!match) return { degree, gpa };
+  const value = match[1];
+  while (match && match[1] === value) {
+    degree = degree.slice(0, match.index).trimEnd();
+    match = degree.match(suffix);
+  }
+  return { degree, gpa: value };
+};
+
 export const extractEducation = (sections: ResumeSectionToLines) => {
   const educations: ResumeEducation[] = [];
   const educationsScores = [];
@@ -95,7 +109,12 @@ export const extractEducation = (sections: ResumeSectionToLines) => {
     const descriptions = getBulletPointsFromLines(
       lines.slice(descriptionsLineIdx)
     );
-    educations.push({ school, degree, gpa, date, descriptions });
+    educations.push({
+      school,
+      ...splitDegreeAndGpa(degree, gpa),
+      date,
+      descriptions,
+    });
     educationsScores.push({
       schoolScores,
       degreeScores,
@@ -131,7 +150,12 @@ export const extractEducation = (sections: ResumeSectionToLines) => {
       descriptions = getBulletPointsFromLines(descriptionsLines);
     }
 
-    educations.push({ school, degree, gpa, date, descriptions });
+    educations.push({
+      school,
+      ...splitDegreeAndGpa(degree, gpa),
+      date,
+      descriptions,
+    });
     educationsScores.push({
       schoolScores,
       degreeScores,

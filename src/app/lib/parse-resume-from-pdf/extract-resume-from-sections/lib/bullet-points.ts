@@ -41,13 +41,23 @@ export const getBulletPointsFromLines = (lines: Lines): string[] => {
 
   // Combine all lines into a single string
   let lineStr = "";
-  for (let item of lines.flat()) {
-    const text = item.text;
-    // Make sure a space is added between 2 words
-    if (!lineStr.endsWith(" ") && !text.startsWith(" ")) {
-      lineStr += " ";
+  const japaneseCharacter = /[ぁ-ヿ㐀-鿿々。、]/;
+  for (const line of lines) {
+    for (let index = 0; index < line.length; index++) {
+      const text = line[index].text;
+      const joinsJapaneseLines =
+        index === 0 &&
+        japaneseCharacter.test(lineStr.slice(-1)) &&
+        japaneseCharacter.test(text.charAt(0));
+      if (
+        !joinsJapaneseLines &&
+        !lineStr.endsWith(" ") &&
+        !text.startsWith(" ")
+      ) {
+        lineStr += " ";
+      }
+      lineStr += text;
     }
-    lineStr += text;
   }
 
   // Get the most common bullet point
