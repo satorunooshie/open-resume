@@ -14,12 +14,15 @@ import {
   type GeneralSetting,
 } from "lib/redux/settingsSlice";
 import { useAppDispatch, useAppSelector } from "lib/redux/hooks";
-import type { FontFamily } from "components/fonts/constants";
+import { selectResume } from "lib/redux/resumeSlice";
+import { getResumePDFTextFontFamily } from "components/fonts/lib";
 import { Cog6ToothIcon } from "@heroicons/react/24/outline";
 
 export const ThemeForm = () => {
   const settings = useAppSelector(selectSettings);
   const { fontSize, fontFamily, documentSize } = settings;
+  const resume = useAppSelector(selectResume);
+  const effectiveFont = getResumePDFTextFontFamily(resume, fontFamily, settings);
   const themeColor = settings.themeColor || DEFAULT_THEME_COLOR;
   const dispatch = useAppDispatch();
 
@@ -66,7 +69,7 @@ export const ThemeForm = () => {
         <div>
           <InputGroupWrapper label="Font Family" />
           <FontFamilySelectionsCSR
-            selectedFontFamily={fontFamily}
+            selectedFontFamily={effectiveFont}
             themeColor={themeColor}
             handleSettingsChange={handleSettingsChange}
           />
@@ -80,7 +83,7 @@ export const ThemeForm = () => {
             onChange={handleSettingsChange}
           />
           <FontSizeSelections
-            fontFamily={fontFamily as FontFamily}
+            fontFamily={effectiveFont}
             themeColor={themeColor}
             selectedFontSize={fontSize}
             handleSettingsChange={handleSettingsChange}

@@ -5,7 +5,7 @@ import {
   FONT_FAMILY_TO_DISPLAY_NAME,
   type FontFamily,
 } from "components/fonts/constants";
-import { getAllFontFamiliesToLoad } from "components/fonts/lib";
+import { getAllFontFamiliesToRegister } from "components/fonts/lib";
 import dynamic from "next/dynamic";
 
 const Selection = ({
@@ -29,17 +29,15 @@ const Selection = ({
   };
 
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={isSelected}
       className="flex w-[105px] cursor-pointer items-center justify-center rounded-md border border-gray-300 py-1.5 shadow-sm hover:border-gray-400 hover:bg-gray-100"
       onClick={onClick}
       style={isSelected ? selectedStyle : style}
-      onKeyDown={(e) => {
-        if (["Enter", " "].includes(e.key)) onClick();
-      }}
-      tabIndex={0}
     >
       {children}
-    </div>
+    </button>
   );
 };
 
@@ -56,15 +54,15 @@ const FontFamilySelections = ({
   themeColor: string;
   handleSettingsChange: (field: GeneralSetting, value: string) => void;
 }) => {
-  const allFontFamilies = getAllFontFamiliesToLoad();
+  const allFontFamilies = getAllFontFamiliesToRegister();
   return (
     <SelectionsWrapper>
-      {allFontFamilies.map((fontFamily, idx) => {
+      {allFontFamilies.map((fontFamily) => {
         const isSelected = selectedFontFamily === fontFamily;
         const standardSizePt = FONT_FAMILY_TO_STANDARD_SIZE_IN_PT[fontFamily];
         return (
           <Selection
-            key={idx}
+            key={fontFamily}
             selectedColor={themeColor}
             isSelected={isSelected}
             style={{
@@ -82,7 +80,7 @@ const FontFamilySelections = ({
 };
 
 /**
- * Load FontFamilySelections client side since it calls getAllFontFamiliesToLoad,
+ * Load FontFamilySelections client side since it calls getAllFontFamiliesToRegister,
  * which uses navigator object that is only available on client side
  */
 export const FontFamilySelectionsCSR = dynamic(
