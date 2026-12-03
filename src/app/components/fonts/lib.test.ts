@@ -35,6 +35,12 @@ describe("font helpers", () => {
     ).toBe("NotoSansSC");
   });
 
+  test("uses Japanese glyphs for kana and respects explicit CJK font selection", () => {
+    const resume = createResume("やまだ");
+    expect(getResumePDFTextFontFamily(resume, "Roboto")).toBe("BIZUDPGothic");
+    expect(getResumePDFTextFontFamily(resume, "NotoSansSC")).toBe("NotoSansSC");
+  });
+
   test("uses a CJK font for Japanese headings", () => {
     const settings = {
       formToHeading: {
@@ -53,7 +59,10 @@ describe("font helpers", () => {
       configurable: true,
     });
 
-    expect(getAllFontFamiliesToLoad()).toContain("NotoSansSC");
+    expect(getResumePDFTextFontFamily(createResume("山田"), "Roboto")).toBe(
+      "BIZUDPGothic"
+    );
+    expect(getAllFontFamiliesToLoad()).toContain("BIZUDPGothic");
   });
 
   test("keeps Japanese punctuation with the previous wrap unit", () => {

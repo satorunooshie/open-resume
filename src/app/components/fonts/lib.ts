@@ -135,7 +135,13 @@ export const getResumePDFTextFontFamily = (
 
   if (hasCJKCharacters) {
     if (!isKnownFontFamily(fontFamily) || isEnglishFontFamily(fontFamily)) {
-      return CJK_FONT_FAMILY;
+      const text = getResumeText([resume, ...additionalValues]);
+      const japaneseLocale =
+        typeof navigator !== "undefined" &&
+        /^ja(?:-|$)/i.test(navigator.languages?.[0] || navigator.language);
+      return /[ぁ-ヿｦ-ﾟ]/.test(text) || japaneseLocale
+        ? "BIZUDPGothic"
+        : CJK_FONT_FAMILY;
     }
   }
 

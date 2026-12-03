@@ -49,7 +49,10 @@ export const ENGLISH_FONT_FAMILIES = [
 ];
 type EnglishFontFamily = (typeof ENGLISH_FONT_FAMILIES)[number];
 
-export const NON_ENGLISH_FONT_FAMILIES = ["NotoSansSC"] as const;
+export const NON_ENGLISH_FONT_FAMILIES = [
+  "NotoSansSC",
+  "BIZUDPGothic",
+] as const;
 type NonEnglishFontFamily = (typeof NON_ENGLISH_FONT_FAMILIES)[number];
 export const CJK_FONT_FAMILY: NonEnglishFontFamily = "NotoSansSC";
 
@@ -57,7 +60,8 @@ export const NON_ENGLISH_FONT_FAMILY_TO_LANGUAGE: Record<
   NonEnglishFontFamily,
   string[]
 > = {
-  NotoSansSC: ["zh", "zh-CN", "zh-TW", "ja", "ja-JP"],
+  BIZUDPGothic: ["ja"],
+  NotoSansSC: ["zh", "zh-CN", "zh-TW"],
 };
 
 export type FontFamily = EnglishFontFamily | NonEnglishFontFamily;
@@ -75,6 +79,7 @@ export const FONT_FAMILY_TO_STANDARD_SIZE_IN_PT: Record<FontFamily, number> = {
   PlayfairDisplay: 10,
   Merriweather: 10,
   // Non-English Fonts
+  BIZUDPGothic: 11,
   NotoSansSC: 11,
 };
 
@@ -92,5 +97,6 @@ export const FONT_FAMILY_TO_DISPLAY_NAME: Record<FontFamily, string> = {
   PlayfairDisplay: "Playfair Display",
   Merriweather: "Merriweather",
   // Non-English Fonts
+  BIZUDPGothic: "BIZ UDPゴシック",
   NotoSansSC: "Noto Sans CJK",
 };

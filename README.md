@@ -8,7 +8,7 @@ The comparison uses the [upstream revision this fork started from](https://githu
 
 | When you want to… | Upstream at the fork point | This fork |
 |---|---|---|
-| Write a resume in Japanese | Offers a CJK font for Chinese browser locales. | Detects Japanese/CJK content in the resume and selects a compatible PDF font automatically. Japanese line wrapping accounts for punctuation such as `。` and `、`. |
+| Write a resume in Japanese | Offers a CJK font for Chinese browser locales. | Detects Japanese/CJK content in the resume and selects a compatible PDF font automatically. Japanese kana, or CJK text in a Japanese browser locale, uses the bundled BIZ UDP Gothic family (regular and bold). Japanese line wrapping accounts for punctuation such as `。` and `、`. |
 | Describe a role or project | Provides one profile website, with titles, dates, and description lists for entries. | Supports multiple profile links, company and project URLs, company descriptions, and role and project summaries. Descriptions support headings, nested bullets, and links. |
 | Import an existing PDF | Extracts common fields from English, single-column resumes. | Also recognizes Japanese profile text, international phone numbers, and richer work entries in supported layouts. Recognized custom sections can retain their headings, nested bullets, and embedded links. The editor uses the detected section order. |
 | Review and share a resume | Provides a live preview and PDF download. | Adjusts page margins, heading placement, and scrolling for multi-page Letter and A4 resumes. |

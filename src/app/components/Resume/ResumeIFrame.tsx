@@ -10,7 +10,10 @@ import {
   LETTER_WIDTH_PT,
 } from "lib/constants";
 import dynamic from "next/dynamic";
-import { getAllFontFamiliesToLoad } from "components/fonts/lib";
+import {
+  getAllFontFamiliesToRegister,
+  getAllFontFamiliesToLoad,
+} from "components/fonts/lib";
 
 const getIframeInitialContent = (isA4: boolean) => {
   const width = isA4 ? A4_WIDTH_PT : LETTER_WIDTH_PT;
@@ -25,7 +28,7 @@ const getIframeInitialContent = (isA4: boolean) => {
     )
     .join("");
 
-  const allFontFamiliesFontFaces = allFontFamilies
+  const allFontFamiliesFontFaces = getAllFontFamiliesToRegister()
     .map(
       (
         font
