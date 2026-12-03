@@ -72,8 +72,16 @@ export const ResumeDropzone = ({
   };
 
   const onImportClick = async () => {
-    const resume = await parseResumeFromPdf(file.fileUrl);
+    const { resume, sectionHeadings, showCustomDescriptionsAsText } =
+      await parseResumeFromPdf(file.fileUrl);
     const settings = deepClone(initialSettings);
+    settings.formToHeading = {
+      ...settings.formToHeading,
+      ...sectionHeadings,
+    };
+    if (showCustomDescriptionsAsText) {
+      settings.showBulletPoints.custom = false;
+    }
 
     // Set formToShow settings based on uploaded resume if users have used the app before
     if (getHasUsedAppBefore()) {

@@ -27,7 +27,7 @@ export const groupLinesIntoSections = (lines: Lines) => {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const text = line[0]?.text.trim();
-    if (isSectionTitle(line, i)) {
+    if (isSectionTitle(line, i, sectionName)) {
       sections[sectionName] = [...sectionLines];
       sectionName = text;
       sectionLines = [];
@@ -56,14 +56,17 @@ const SECTION_TITLE_SECONDARY_KEYWORDS = [
   "award",
   "honor",
   "project",
-  "conference",
 ];
 const SECTION_TITLE_KEYWORDS = [
   ...SECTION_TITLE_PRIMARY_KEYWORDS,
   ...SECTION_TITLE_SECONDARY_KEYWORDS,
 ];
 
-const isSectionTitle = (line: Line, lineNumber: number) => {
+const isSectionTitle = (
+  line: Line,
+  lineNumber: number,
+  currentSectionName: string
+) => {
   const isFirstTwoLines = lineNumber < 2;
   const hasMoreThanOneItemInLine = line.length > 1;
   const hasNoItemInLine = line.length === 0;
@@ -77,12 +80,19 @@ const isSectionTitle = (line: Line, lineNumber: number) => {
   // Only treat an emphasized uppercase line as a heading when it also names a
   // recognized resume section.
   const text = textItem.text.trim();
+  const isKnownSectionTitle = SECTION_TITLE_KEYWORDS.some((keyword) =>
+    text.toLowerCase().includes(keyword)
+  );
+  const currentlyInWorkSection = [
+    "work",
+    "experience",
+    "employment",
+    "history",
+  ].some((keyword) => currentSectionName.toLowerCase().includes(keyword));
   if (
     isBold(textItem) &&
     hasLetterAndIsAllUpperCase(textItem) &&
-    SECTION_TITLE_KEYWORDS.some((keyword) =>
-      text.toLowerCase().includes(keyword)
-    )
+    (isKnownSectionTitle || !currentlyInWorkSection)
   ) {
     return true;
   }

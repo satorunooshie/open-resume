@@ -1,10 +1,12 @@
 import type { Resume } from "lib/redux/types";
-import type { ResumeSectionToLines } from "lib/parse-resume-from-pdf/types";
 import { extractProfile } from "lib/parse-resume-from-pdf/extract-resume-from-sections/extract-profile";
 import { extractEducation } from "lib/parse-resume-from-pdf/extract-resume-from-sections/extract-education";
 import { extractWorkExperience } from "lib/parse-resume-from-pdf/extract-resume-from-sections/extract-work-experience";
 import { extractProject } from "lib/parse-resume-from-pdf/extract-resume-from-sections/extract-project";
 import { extractSkills } from "lib/parse-resume-from-pdf/extract-resume-from-sections/extract-skills";
+import { isHandledResumeSection } from "lib/parse-resume-from-pdf/extract-resume-from-sections/lib/is-handled-resume-section";
+import { parseCustomSection } from "lib/parse-resume-from-pdf/extract-resume-from-sections/lib/parse-custom-section";
+import type { ResumeSectionToLines } from "lib/parse-resume-from-pdf/types";
 
 /**
  * Step 4. Extract resume from sections.
@@ -28,42 +30,13 @@ export const extractResumeFromSections = (
   const { workExperiences } = extractWorkExperience(sections);
   const { projects } = extractProject(sections);
   const { skills } = extractSkills(sections);
-  const handledSectionKeywords = [
-    "experience",
-    "employment",
-    "history",
-    "job",
-    "education",
-    "project",
-    "skill",
-    "summary",
-    "objective",
-    "course",
-    "profile",
-  ];
-  const additionalSections = Object.entries(sections)
-    .filter(
-      ([sectionName]) =>
-        !handledSectionKeywords.some((keyword) =>
-          sectionName.toLowerCase().includes(keyword)
-        )
-    )
-    .flatMap(([sectionName, lines]) => {
-      const content = lines
-        .map((line) =>
-          line
-            .map((item) => item.text)
-            .join(" ")
-            .trim()
-        )
-        .filter(Boolean)
-        .join(
-          /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(sectionName)
-            ? ""
-            : " "
-        );
-      return content ? [`${sectionName}: ${content}`] : [];
-    });
+  const customSections = Object.entries(sections).filter(
+    ([sectionName]) => !isHandledResumeSection(sectionName)
+  );
+  const additionalSections = customSections.flatMap(([sectionName, lines]) => [
+    ...(customSections.length > 1 ? [`### ${sectionName}`] : []),
+    ...parseCustomSection(lines),
+  ]);
 
   return {
     profile,

@@ -1,0 +1,38 @@
+import { parseCustomSection } from "lib/parse-resume-from-pdf/extract-resume-from-sections/lib/parse-custom-section";
+import type { Lines, TextItem } from "lib/parse-resume-from-pdf/types";
+
+const makeLine = (
+  text: string,
+  x: number,
+  fontName = "Regular"
+): TextItem[] => [
+  {
+    text,
+    x,
+    y: 700,
+    width: text.length * 5,
+    height: 10,
+    fontName,
+    hasEOL: true,
+  },
+];
+
+describe("custom PDF section parsing", () => {
+  it("keeps dates, links, summaries, and nested bullets in an unknown section", () => {
+    const lines: Lines = [
+      makeLine("Example Talk 2024 ~ 2025", 60, "Bold"),
+      makeLine("https://example.org", 60),
+      makeLine("A short summary of the talk.", 60),
+      makeLine("• 2025", 66),
+      makeLine("• Example session", 78),
+    ];
+
+    expect(parseCustomSection(lines)).toEqual([
+      "### Example Talk · 2024 ~ 2025",
+      "[https://example.org](https://example.org)",
+      "A short summary of the talk.",
+      "- 2025",
+      "    - Example session",
+    ]);
+  });
+});
